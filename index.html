@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediFacturas Web — Facturación Médica</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Barra superior -->
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <span class="brand-badge">+</span>
+      <div>
+        <h1>MediFacturas Web</h1>
+        <p>Centro Médico Ambulatorio — Caja y Farmacia</p>
+      </div>
+    </div>
+    <nav class="tabs-nav" aria-label="Módulos del sistema">
+      <button type="button" class="tab-btn active" id="tab-btn-facturacion" data-tab="facturacion">Facturación</button>
+      <button type="button" class="tab-btn" id="tab-btn-consultas" data-tab="consultas">Consultas</button>
+      <button type="button" class="tab-btn" id="tab-btn-analisis" data-tab="analisis">Análisis Clínicos</button>
+      <button type="button" class="tab-btn" id="tab-btn-inventario" data-tab="inventario">Inventario</button>
+      <button type="button" class="tab-btn" id="tab-btn-historial" data-tab="historial">Historial</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Mensaje global de alertas -->
+    <div id="alerta-global" class="alert hidden no-print" role="alert"></div>
+
+    <!-- ==================== MÓDULO DE FACTURACIÓN ==================== -->
+    <section id="tab-facturacion" class="tab-panel active">
+      <div class="grid-facturacion no-print">
+        <!-- Formulario de armado de factura -->
+        <div class="card">
+          <h2>Nueva Factura Directa</h2>
+
+          <div class="form-group">
+            <label for="factura-paciente">Nombre del Paciente</label>
+            <input
+              type="text"
+              id="factura-paciente"
+              list="lista-pacientes-historial"
+              placeholder="Ej. María Pérez"
+              autocomplete="off"
+            />
+            <datalist id="lista-pacientes-historial"></datalist>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="factura-categoria">Categoría</label>
+              <select id="factura-categoria">
+                <option value="consulta">Consulta Médica</option>
+                <option value="analisis">Análisis Clínico</option>
+                <option value="medicamento">Medicamento</option>
+              </select>
+            </div>
+
+            <div class="form-group flex-2">
+              <label for="factura-item">Servicio / Producto</label>
+              <select id="factura-item"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="factura-cantidad">Cantidad</label>
+              <input type="number" id="factura-cantidad" min="1" step="1" value="1" />
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" id="btn-agregar-item" class="btn btn-secondary">Agregar a Factura</button>
+            <button type="button" id="btn-limpiar-factura" class="btn btn-ghost">Limpiar</button>
+          </div>
+
+          <!-- Detalle temporal de la factura -->
+          <div class="table-wrap">
+            <table id="tabla-detalle-factura">
+              <thead>
+                <tr>
+                  <th>Descripción</th>
+                  <th>Categoría</th>
+                  <th>Precio Unit.</th>
+                  <th>Cant.</th>
+                  <th>Subtotal</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-detalle-factura">
+                <tr>
+                  <td colspan="6" class="empty-row">No hay ítems agregados todavía.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="factura-footer">
+            <div class="total-box">
+              <span>Total a Pagar:</span>
+              <strong id="factura-total">RD$ 0.00</strong>
+            </div>
+            <button type="button" id="btn-emitir-factura" class="btn btn-primary">Emitir Factura</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista del comprobante generado para impresión -->
+      <div id="comprobante-section" class="card comprobante hidden">
+        <div class="comprobante-header">
+          <div>
+            <h2>MediFacturas Web — Centro Médico</h2>
+            <p>Comprobante de Facturación Privada</p>
+          </div>
+          <div class="comprobante-meta">
+            <p><strong>Factura N.º:</strong> <span id="comp-numero">-</span></p>
+            <p><strong>Fecha:</strong> <span id="comp-fecha">-</span></p>
+          </div>
+        </div>
+
+        <div class="comprobante-paciente">
+          <strong>Paciente:</strong> <span id="comp-paciente">-</span>
+        </div>
+
+        <table id="tabla-comprobante">
+          <thead>
+            <tr>
+              <th>Descripción</th>
+              <th>Tipo</th>
+              <th>Precio Unit.</th>
+              <th>Cant.</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-comprobante"></tbody>
+        </table>
+
+        <div class="comprobante-total">
+          <span>Total Pagado:</span>
+          <strong id="comp-total">RD$ 0.00</strong>
+        </div>
+
+        <p class="comprobante-nota">Gracias por preferir nuestros servicios.</p>
+
+        <div class="actions-row no-print">
+          <button type="button" id="btn-imprimir-factura" class="btn btn-primary">Imprimir Factura</button>
+          <button type="button" id="btn-cerrar-comprobante" class="btn btn-ghost">Cerrar Vista</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO DE CONSULTAS ==================== -->
+    <section id="tab-consultas" class="tab-panel no-print">
+      <div class="grid-two">
+        <div class="card">
+          <h2 id="consulta-form-titulo">Registrar Consulta Médica</h2>
+          <form id="form-consulta">
+            <input type="hidden" id="consulta-id" />
+            <div class="form-group">
+              <label for="consulta-nombre">Especialidad / Tipo de Consulta</label>
+              <input type="text" id="consulta-nombre" placeholder="Ej. Medicina General" required />
+            </div>
+            <div class="form-group">
+              <label for="consulta-tarifa">Tarifa (RD$)</label>
+              <input type="number" id="consulta-tarifa" min="0.01" step="0.01" placeholder="1500" required />
+            </div>
+            <div class="actions-row">
+              <button type="submit" id="btn-guardar-consulta" class="btn btn-primary">Guardar Consulta</button>
+              <button type="button" id="btn-cancelar-consulta" class="btn btn-ghost hidden">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Catálogo de Consultas</h2>
+            <input type="search" id="buscar-consulta" class="search-input" placeholder="Buscar consulta..." />
+          </div>
+          <div class="table-wrap">
+            <table id="tabla-consultas">
+              <thead>
+                <tr>
+                  <th>Especialidad</th>
+                  <th>Tarifa</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-consultas"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO DE ANÁLISIS CLÍNICOS ==================== -->
+    <section id="tab-analisis" class="tab-panel no-print">
+      <div class="grid-two">
+        <div class="card">
+          <h2 id="analisis-form-titulo">Registrar Análisis Clínico</h2>
+          <form id="form-analisis">
+            <input type="hidden" id="analisis-id" />
+            <div class="form-group">
+              <label for="analisis-nombre">Nombre del Análisis</label>
+              <input type="text" id="analisis-nombre" placeholder="Ej. Hemograma Completo" required />
+            </div>
+            <div class="form-group">
+              <label for="analisis-precio">Precio Unitario (RD$)</label>
+              <input type="number" id="analisis-precio" min="0.01" step="0.01" placeholder="650" required />
+            </div>
+            <div class="actions-row">
+              <button type="submit" id="btn-guardar-analisis" class="btn btn-primary">Guardar Análisis</button>
+              <button type="button" id="btn-cancelar-analisis" class="btn btn-ghost hidden">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Catálogo de Análisis Clínicos</h2>
+            <input type="search" id="buscar-analisis" class="search-input" placeholder="Buscar análisis..." />
+          </div>
+          <div class="table-wrap">
+            <table id="tabla-analisis">
+              <thead>
+                <tr>
+                  <th>Prueba de Laboratorio</th>
+                  <th>Precio</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-analisis"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO DE INVENTARIO ==================== -->
+    <section id="tab-inventario" class="tab-panel no-print">
+      <div class="grid-two">
+        <div class="card">
+          <h2 id="medicamento-form-titulo">Registrar Medicamento</h2>
+          <form id="form-medicamento">
+            <input type="hidden" id="medicamento-id" />
+            <div class="form-group">
+              <label for="medicamento-nombre">Nombre del Medicamento</label>
+              <input type="text" id="medicamento-nombre" placeholder="Ej. Acetaminofén" required />
+            </div>
+            <div class="form-group">
+              <label for="medicamento-presentacion">Presentación</label>
+              <input type="text" id="medicamento-presentacion" placeholder="Ej. 500 mg (Caja 10 tab.)" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="medicamento-precio">Precio Unitario (RD$)</label>
+                <input type="number" id="medicamento-precio" min="0.01" step="0.01" placeholder="180" required />
+              </div>
+              <div class="form-group">
+                <label for="medicamento-stock">Stock Disponible</label>
+                <input type="number" id="medicamento-stock" min="0" step="1" placeholder="25" required />
+              </div>
+            </div>
+            <div class="actions-row">
+              <button type="submit" id="btn-guardar-medicamento" class="btn btn-primary">Guardar Medicamento</button>
+              <button type="button" id="btn-cancelar-medicamento" class="btn btn-ghost hidden">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Inventario de Farmacia</h2>
+            <input type="search" id="buscar-medicamento" class="search-input" placeholder="Buscar medicamento..." />
+          </div>
+          <div class="table-wrap">
+            <table id="tabla-medicamentos">
+              <thead>
+                <tr>
+                  <th>Medicamento</th>
+                  <th>Presentación</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-medicamentos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO DE HISTORIAL ==================== -->
+    <section id="tab-historial" class="tab-panel no-print">
+      <div class="card">
+        <div class="card-head">
+          <h2>Historial de Facturas Emitidas</h2>
+          <input type="search" id="buscar-historial" class="search-input" placeholder="Buscar por N.º o paciente..." />
+        </div>
+        <div class="table-wrap">
+          <table id="tabla-historial">
+            <thead>
+              <tr>
+                <th>Factura N.º</th>
+                <th>Fecha</th>
+                <th>Paciente</th>
+                <th>Ítems</th>
+                <th>Total</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-historial"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de confirmación antes de emitir factura -->
+  <div id="modal-confirmar-factura" class="modal-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal-card">
+      <h3 id="modal-titulo">Confirmar Emisión de Factura</h3>
+      <p id="modal-resumen-texto">¿Deseas emitir esta factura y descontar el stock del inventario?</p>
+      <div class="modal-detalle">
+        <p><strong>Paciente:</strong> <span id="modal-paciente">-</span></p>
+        <p><strong>Ítems:</strong> <span id="modal-items-count">0</span></p>
+        <p><strong>Total a Pagar:</strong> <strong id="modal-total">RD$ 0.00</strong></p>
+      </div>
+      <div class="actions-row modal-actions">
+        <button type="button" id="btn-cancelar-emision" class="btn btn-ghost">Cancelar</button>
+        <button type="button" id="btn-confirmar-emision" class="btn btn-primary">Confirmar y Emitir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modelos -->
+  <script src="js/models/storage.model.js"></script>
+  <script src="js/models/catalogos.model.js"></script>
+  <script src="js/models/inventario.model.js"></script>
+  <script src="js/models/facturacion.model.js"></script>
+  <!-- Vistas -->
+  <script src="js/views/ui.view.js"></script>
+  <script src="js/views/catalogos.view.js"></script>
+  <script src="js/views/inventario.view.js"></script>
+  <script src="js/views/facturacion.view.js"></script>
+  <!-- Controladores y entrada -->
+  <script src="js/controllers/catalogos.controller.js"></script>
+  <script src="js/controllers/inventario.controller.js"></script>
+  <script src="js/controllers/facturacion.controller.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
